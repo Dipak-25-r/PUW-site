@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="theme-color" content="#0B0D14" />
+<meta name="description" content="Lumen — a private, invite-only space to share and organize photos with the people who matter." />
+<title>Lumen — Private Photo Sharing</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2L3 7.5V16.5L12 22L21 16.5V7.5L12 2Z' fill='%236C63F7'/%3E%3C/svg%3E" />
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Fraunces:opsz,wght@9..144,500;9..144,600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+
+  <!-- Ambient background glow -->
+  <div class="bg-glow bg-glow--one"></div>
+  <div class="bg-glow bg-glow--two"></div>
+
+  <!-- ===================== INITIAL LOADER ===================== -->
+  <!-- Shown until Firebase resolves the auth state, so signed-in users never see a login flash -->
+  <div id="initial-loader" class="initial-loader">
+    <div class="loader-mark">
+      <svg width="34" height="34" viewBox="0 0 24 24" fill="none">
+        <path d="M12 2L3 7.5V16.5L12 22L21 16.5V7.5L12 2Z" stroke="url(#gL)" stroke-width="1.6" stroke-linejoin="round"/>
+        <defs><linearGradient id="gL" x1="3" y1="2" x2="21" y2="22"><stop stop-color="#8B7CF6"/><stop offset="1" stop-color="#5B5BE0"/></linearGradient></defs>
+      </svg>
+    </div>
+  </div>
+
+  <!-- ===================== AUTH VIEW ===================== -->
+  <section id="auth-view" class="auth-view" hidden>
+    <div class="auth-card glass">
+      <div class="auth-brand">
+        <div class="brand-mark">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none">
+            <path d="M12 2L3 7.5V16.5L12 22L21 16.5V7.5L12 2Z" stroke="url(#g1)" stroke-width="1.6" stroke-linejoin="round"/>
+            <path d="M12 2V22M3 7.5L12 12M21 7.5L12 12" stroke="url(#g1)" stroke-width="1.2" opacity="0.55"/>
+            <defs><linearGradient id="g1" x1="3" y1="2" x2="21" y2="22"><stop stop-color="#8B7CF6"/><stop offset="1" stop-color="#5B5BE0"/></linearGradient></defs>
+          </svg>
+        </div>
+        <span class="brand-name">Lumen</span>
+      </div>
+
+      <div class="auth-heading">
+        <h1 id="auth-title">Welcome back</h1>
+        <p id="auth-subtitle">Sign in to your private album space.</p>
+      </div>
+
+      <form id="auth-form" class="auth-form" novalidate>
+        <label class="field">
+          <span class="field-label">Email</span>
+          <input type="email" id="auth-email" placeholder="you@example.com" autocomplete="email" required />
+        </label>
+        <label class="field">
+          <span class="field-label">Password</span>
+          <input type="password" id="auth-password" placeholder="••••••••" autocomplete="current-password" required minlength="6" />
+        </label>
+
+        <p id="auth-error" class="auth-error" hidden></p>
+
+        <button type="submit" id="auth-submit" class="btn btn-primary btn-full">
+          <span class="btn-label">Sign in</span>
+          <span class="btn-spinner" hidden></span>
+        </button>
+      </form>
+
+      <p class="auth-toggle">
+        <span id="auth-toggle-text">Don't have an account?</span>
+        <button type="button" id="auth-toggle-btn" class="link-btn">Create one</button>
+      </p>
+    </div>
+  </section>
+
+  <!-- ===================== APP SHELL ===================== -->
+  <div id="app-shell" class="app-shell" hidden>
+
+    <!-- Top navigation -->
+    <header class="topbar glass">
+      <div class="topbar-left">
+        <button id="back-btn" class="icon-btn" hidden aria-label="Back to dashboard" title="Back to dashboard">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+        </button>
+        <div class="brand-mark brand-mark--sm">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+            <path d="M12 2L3 7.5V16.5L12 22L21 16.5V7.5L12 2Z" stroke="url(#g2)" stroke-width="1.6" stroke-linejoin="round"/>
+            <defs><linearGradient id="g2" x1="3" y1="2" x2="21" y2="22"><stop stop-color="#8B7CF6"/><stop offset="1" stop-color="#5B5BE0"/></linearGradient></defs>
+          </svg>
+        </div>
+        <div class="topbar-titles">
+          <h1 id="view-title" class="view-title">Your Albums</h1>
+          <p id="view-subtitle" class="view-subtitle">Everything you've shared, in one place.</p>
+        </div>
+      </div>
+
+      <div class="topbar-right">
+        <button id="new-album-btn" class="btn btn-primary btn-sm" aria-label="New album" title="New album">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+          <span class="btn-text">New album</span>
+        </button>
+        <div class="user-menu">
+          <button id="user-avatar-btn" class="avatar-btn" aria-label="Account menu"></button>
+          <div id="user-dropdown" class="user-dropdown glass" hidden>
+            <p id="user-email" class="user-email"></p>
+            <hr class="dropdown-divider" />
+            <button id="sign-out-btn" class="dropdown-item">Sign out</button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <main class="main-content">
+
+      <!-- ---------- DASHBOARD VIEW ---------- -->
+      <section id="dashboard-view" class="view">
+        <div id="albums-skeleton" class="albums-grid" hidden>
+          <div class="skeleton-card"></div>
+          <div class="skeleton-card"></div>
+          <div class="skeleton-card"></div>
+          <div class="skeleton-card"></div>
+        </div>
+
+        <div id="albums-empty" class="empty-state" hidden>
+          <div class="empty-icon">
+            <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+          </div>
+          <h3>No albums yet</h3>
+          <p>Create your first album to start sharing photos privately.</p>
+          <button class="btn btn-primary" id="empty-new-album-btn">Create an album</button>
+        </div>
+
+        <div id="albums-grid" class="albums-grid"></div>
+      </section>
+
+      <!-- ---------- ALBUM (PHOTOS) VIEW ---------- -->
+      <section id="album-view" class="view" hidden>
+
+        <div id="dropzone" class="dropzone">
+          <input type="file" id="file-input" accept="image/*" multiple hidden />
+          <div class="dropzone-inner">
+            <div class="dropzone-icon">
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M12 4l-4 4M12 4l4 4"/><path d="M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
+            </div>
+            <p class="dropzone-text"><strong>Drop photos here</strong> or <span class="link-btn" id="browse-btn">browse your files</span></p>
+            <p class="dropzone-hint">JPG, PNG or WEBP — auto-optimized on upload</p>
+          </div>
+        </div>
+
+        <div id="upload-queue" class="upload-queue"></div>
+
+        <div id="photos-skeleton" class="photos-grid" hidden>
+          <div class="skeleton-photo" style="height:220px"></div>
+          <div class="skeleton-photo" style="height:300px"></div>
+          <div class="skeleton-photo" style="height:180px"></div>
+          <div class="skeleton-photo" style="height:260px"></div>
+          <div class="skeleton-photo" style="height:200px"></div>
+        </div>
+
+        <div id="photos-empty" class="empty-state" hidden>
+          <div class="empty-icon">
+            <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
+          </div>
+          <h3>No photos yet</h3>
+          <p>Drag images into this album or browse to upload.</p>
+        </div>
+
+        <div id="photos-grid" class="photos-grid"></div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- ===================== NEW ALBUM MODAL ===================== -->
+  <div id="album-modal" class="modal-overlay" hidden>
+    <div class="modal glass">
+      <h2 class="modal-title">Create a new album</h2>
+      <p class="modal-subtitle">Give it a name your people will recognize.</p>
+      <form id="album-form">
+        <label class="field">
+          <span class="field-label">Album name</span>
+          <input type="text" id="album-name-input" placeholder="e.g. Bhavya's Wedding" maxlength="60" required />
+        </label>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-ghost" id="album-modal-cancel">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="album-modal-submit">
+            <span class="btn-label">Create album</span>
+            <span class="btn-spinner" hidden></span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===================== CONFIRM MODAL (delete album/photo, etc.) ===================== -->
+  <div id="confirm-modal" class="modal-overlay" hidden>
+    <div class="modal glass">
+      <div class="modal-icon modal-icon--danger">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9v4m0 4h.01M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z"/></svg>
+      </div>
+      <h2 class="modal-title" id="confirm-title">Delete this?</h2>
+      <p class="modal-subtitle" id="confirm-message">This action can't be undone.</p>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-ghost" id="confirm-cancel">Cancel</button>
+        <button type="button" class="btn btn-danger" id="confirm-ok">Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== LIGHTBOX ===================== -->
+  <div id="lightbox" class="lightbox" hidden>
+    <button class="lightbox-close icon-btn" id="lightbox-close" aria-label="Close">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+    </button>
+    <img id="lightbox-img" src="" alt="Full-size preview" />
+  </div>
+
+  <!-- Toast container -->
+  <div id="toast-container" class="toast-container"></div>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
